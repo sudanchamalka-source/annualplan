@@ -451,7 +451,7 @@ th:()=>{let h=`<div class="card"><h2>ප්\u200dරමුඛ පරාස අ�
    h+=`<button class="add" data-add="themes.${a}.subs" style="font-weight:700">+ මෙම ප්‍රමුඛ පරාසයට තවත් විෂයක් එකතු කරන්න</button>${t.subs.length>1?`<p style="text-align:right;margin:8px 0 0"><b>ප්‍රමුඛ පරාසය ${a+1} මුළු වියදම: රු. ${money(areaCost(a))}</b></p>`:''}</div>`;});
  return h+`<div class="card"><h3 style="margin:0">මුළු ඇස්තමේන්තුගත වාර්ෂික පිරිවැය: රු. ${money(S.themes.reduce((s,_,a)=>s+areaCost(a),0))}</h3></div>`;},
 ap:()=>`<div class="card"><h2>අනුමැතිය (අග පිටුව)</h2>
- <p>ර/${snY()} 2027 වර්ෂයට අදාළ වාර්ෂික සැලැස්ම අනුමැතිය සඳහා ඉදිරිපත් කරමි.</p>
+ <p>බ/${snY()} 2027 වර්ෂයට අදාළ වාර්ෂික සැලැස්ම අනුමැතිය සඳහා ඉදිරිපත් කරමි.</p>
  <div class="grid2">${fld('විදුහල්පති අත්සන් කරන දිනය','appr.pDate','date')}${fld('කලාප අධ්‍යාපන අධ්‍යක්ෂ දිනය (හිස්ව තැබිය හැක)','appr.dDate','date')}</div>
  <p class="hint">අත්සන් ප්‍රින්ට් කළ පිටපතේ අතින් යොදන්න. සියල්ල සම්පූර්ණ කළ පසු ඉහළ "🖨 වාර්තාව බලන්න / ප්‍රින්ට් කරන්න" බොත්තම ඔබන්න.</p></div>`
 };
@@ -533,11 +533,69 @@ function showReport(){
   const toc=`<h1 class="st">පටුන</h1><table class="rt"><thead><tr><th style="width:60px">අනු අංකය</th><th>කාරණය</th><th style="width:90px">පිටු අංකය</th></tr></thead><tbody>${tocItems.map((p,i)=>`<tr><td>${i+1}</td><td class="l">${esc(p.toc)}</td><td>${pages.indexOf(p)+4}</td></tr>`).join('')}</tbody></table>`;
   const all=[{h:cover0(),cls:'cvf'},{h:cover(),cls:'green'},{h:toc}].concat(pages).concat([{h:approval(),cls:'green'}]);
   const tot=all.length;
-  document.getElementById('report').innerHTML=`<div class="rbar">වාර්තාව (A4 තිරස් පිටු ${tot}) &nbsp; <button onclick="window.print()">🖨 ප්‍රින්ට් / PDF</button><button onclick="hideReport()">✕ සංස්කරණයට ආපසු</button><div style="font-size:13px;margin-top:4px">ප්‍රින්ට් කවුළුවේ "Save as PDF" තෝරා PDF ලෙසද සුරැකිය හැක. Chrome/Edge වඩාත් සුදුසුයි. "Background graphics" සලකුණු කරන්න.</div></div>`+
+  document.getElementById('report').innerHTML=`<div class="rbar">වාර්තාව (A4 තිරස් පිටු ${tot}) &nbsp; <button onclick="window.print()">🖨 ප්‍රින්ට් / PDF</button><button onclick="exportWord()">📄 Word ලෙස ගන්න (.doc)</button><button onclick="hideReport()">✕ සංස්කරණයට ආපසු</button><div style="font-size:13px;margin-top:4px">ප්‍රින්ට් කවුළුවේ "Save as PDF" තෝරා PDF ලෙසද සුරැකිය හැක. Chrome/Edge වඩාත් සුදුසුයි. "Background graphics" සලකුණු කරන්න.</div></div>`+
    all.map((p,i)=>`<div class="pg ${p.cls||''}">${p.h}${i>1?`<div class="pf"><span class="pfl">${esc(S.info.name||'')}</span><span class="pfc">වාර්ෂික සැලැස්ම - 2027</span><span class="pfn">${i+1}</span></div>`:''}</div>`).join('');
   document.getElementById('app').style.display='none';document.getElementById('report').style.display='block';window.scrollTo(0,0);
 }
 function hideReport(){document.getElementById('report').style.display='none';document.getElementById('app').style.display='block';}
+/* ---------- WORD EXPORT (MHTML .doc) ---------- */
+const WORD_CSS=`@page Section1{size:297mm 210mm;mso-page-orientation:landscape;margin:10mm 12mm}
+@page Section2{size:297mm 210mm;mso-page-orientation:landscape;margin:10mm 12mm 16mm;mso-footer:f1}
+div.Section1{page:Section1}div.Section2{page:Section2}
+body{font-family:"Iskoola Pota","Nirmala UI","Noto Sans Sinhala",Arial;font-size:12pt}
+h1.st{font-size:19pt;text-align:center;background:#0f3d73;color:#fff;padding:6px;margin:0 0 8px}
+h2.sh{font-size:15pt;text-align:center;background:#0f3d73;color:#fff;padding:4px 10px;margin:10px 0 6px}
+h3.sh3{font-size:13pt;color:#0f3d73;border-bottom:2px solid #2f80d1}
+.band{background:#0f3d73;color:#fff;font-weight:bold;padding:3px 8px}
+table.rt{border-collapse:collapse;width:100%;font-size:10.5pt}
+table.rt th,table.rt td{border:1px solid #5b8fc7;padding:3px 4px;text-align:center;vertical-align:middle}
+table.rt th{background:#dce9f7;color:#0f3d73}table.rt td.l,table.rt th.l{text-align:left}
+table.rt.f3{font-size:8pt}table.rt.f3 th,table.rt.f3 td{padding:2px 1px}
+.cov-title{border:2.5px solid #0f3d73;text-align:center;color:#0f3d73;padding:6px}
+.cov-title .sn,.cov-title .t2{font-size:20pt;font-weight:bold}
+table.vmb td,table.rswot td{border:2px solid #1a5fa8;padding:8px;text-align:center}
+.appr{font-size:14pt;line-height:200%}`;
+const b64s=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=32768)r+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(r);};
+const wrap76=b=>b.replace(/.{1,76}/g,'$&\r\n');
+const loadImg=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u;});
+function svgPng(svg,w,h){return new Promise(res=>{svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width',w);svg.setAttribute('height',h);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/png'));};im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));});}
+async function coverPng(){
+ try{await document.fonts.ready;}catch(e){}
+ const W=1754,H=Math.round(W*209/297),mm=W/297,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);const bg=await loadImg(COVER_IMG);if(bg)x.drawImage(bg,0,0,W,H);
+ if(S.logo){const lg=await loadImg(S.logo);if(lg){const d=31*mm,cx=W/2,cy=H*0.016+d/2;x.beginPath();x.arc(cx,cy,d/2,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=mm;x.strokeStyle='#e8b923';x.stroke();
+  x.save();x.beginPath();x.arc(cx,cy,d/2-2.2*mm,0,7);x.clip();const m=d-4.4*mm,k=Math.min(m/lg.width,m/lg.height);x.drawImage(lg,cx-lg.width*k/2,cy-lg.height*k/2,lg.width*k,lg.height*k);x.restore();}}
+ const txt=(t,pt,l,w,tp,h)=>{let px=pt*25.4/72*mm;const f=p=>`700 ${p}px Yaldevi,"Noto Sans Sinhala","Iskoola Pota","Nirmala UI",sans-serif`;x.font=f(px);const mw=x.measureText(t).width;if(mw>W*w)px*=W*w/mw;x.font=f(px);x.fillStyle='#0f3d73';x.textAlign='center';x.textBaseline='middle';x.fillText(t,W*(l+w/2),H*(tp+h/2));};
+ const n=(S.info.name||'').trim();txt(n,n.length<=28?27:n.length<=40?21:16,.418,.41,.573,.091);txt('2027',30,.415,.375,.703,.085);
+ return c.toDataURL('image/jpeg',.92);}
+async function exportWord(){
+ toast('Word ගොනුව සකසමින්...');
+ const rep=document.getElementById('report'),live=[...rep.querySelectorAll('*')],c=rep.cloneNode(true),cl=[...c.querySelectorAll('*')],M=new Map();
+ cl.forEach((e,i)=>M.set(e,live[i]));const rect=e=>M.get(e).getBoundingClientRect();
+ for(const e of cl){if(e.tagName.toLowerCase()==='svg'&&e.classList.contains('ch')){const r=rect(e),w=Math.round(r.width),h=Math.round(r.height),u=await svgPng(e,w,h),im=document.createElement('img');if(u){im.src=u;im.width=w;im.height=h;}e.replaceWith(im);}}
+ for(const e of cl){if(e.tagName==='IMG'){const r=rect(e);if(r.width){e.setAttribute('width',Math.round(r.width));e.setAttribute('height',Math.round(r.height));}e.removeAttribute('style');}}
+ for(const e of cl){
+  if(e.classList.contains('pf')){e.remove();continue;}
+  const lv=M.get(e),cs=getComputedStyle(lv);if(cs.display!=='grid')continue;
+  const n=cs.gridTemplateColumns.trim().split(/\s+/).length,W=lv.getBoundingClientRect().width||1,t=document.createElement('table');
+  t.className=e.className;t.setAttribute('width','100%');t.setAttribute('cellspacing','6');let tr;
+  [...e.children].forEach((k,i)=>{if(i%n===0)tr=t.insertRow();const td=tr.insertCell();td.style.verticalAlign='top';td.style.width=Math.round(M.get(k).getBoundingClientRect().width/W*100)+'%';td.appendChild(k);});
+  e.replaceWith(t);}
+ const pgs=[...c.querySelectorAll('.pg')];
+ pgs[0].innerHTML=`<img src="${await coverPng()}" width="990" height="696">`;
+ const pg=(p,i)=>`<div${i?' style="page-break-before:always"':''}>${p.innerHTML}</div>`;
+ let html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>වාර්ෂික සැලැස්ම 2027</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--><style>${WORD_CSS}</style></head><body>
+<div class=Section1>${pgs.slice(0,2).map(pg).join('')}</div><br clear=all style="page-break-before:always;mso-break-type:section-break">
+<div class=Section2>${pgs.slice(2).map(pg).join('')}<div style="mso-element:footer" id=f1><p class=MsoFooter align=center style="border-top:2px solid #1a5fa8;color:#0f3d73">${esc(S.info.name||'')} &nbsp;|&nbsp; වාර්ෂික සැලැස්ම - 2027 &nbsp;|&nbsp; <span style='mso-field-code:" PAGE "'>1</span></p></div></div></body></html>`;
+ const parts=[];let k=0;
+ html=html.replace(/src="data:([^;"]+);base64,([^"]+)"/g,(m,t,b)=>{const loc='file:///C:/report/img'+(++k)+'.'+(t.includes('png')?'png':t.includes('gif')?'gif':'jpg');parts.push({t,b,loc});return `src="${loc}"`;});
+ const B='----=_NextPart_report';
+ let mht=`MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="${B}"; type="text/html"\r\n\r\n--${B}\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/report/report.htm\r\n\r\n${wrap76(b64s(html))}\r\n`;
+ parts.forEach(p=>{mht+=`--${B}\r\nContent-Type: ${p.t}\r\nContent-Transfer-Encoding: base64\r\nContent-Location: ${p.loc}\r\n\r\n${wrap76(p.b)}\r\n`;});
+ mht+=`--${B}--\r\n`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mht],{type:'application/msword'}));a.download=`වාර්ෂික_සැලැස්ම_2027_${(S.info.name||'පාසල').replace(/\s+/g,'_')}.doc`;a.click();toast('Word ගොනුව බාගත විය');
+}
+
 const sn=()=>esc(S.info.name||'................................................');
 const snY=()=>{const n=(S.info.name||'').trim();if(!n)return sn()+' විද්‍යාලයේ';return esc(/විද්‍යාලය$/.test(n)?n+'ේ':n+' විද්‍යාලයේ');};
 function cover0(){const n=(S.info.name||'').trim(),fs=n.length<=28?27:n.length<=40?21:16;
@@ -547,9 +605,9 @@ function cover(){const I=S.info;const row=(a,b,c,d)=>`<tr><th class="l" style="w
  <div class="cov-mid"><div class="vm"><b>දැක්ම</b>${esc(S.vision)}</div>${S.photo?`<img src="${S.photo}">`:'<div class="noimg">පාසල් ඡායාරූපය</div>'}<div class="vm"><b>මෙහෙවර</b>${esc(S.mission)}</div></div>
  <table class="rt" style="background:#fff">${row('පාසලේ නම',I.name,'පාසලේ ලිපිනය',I.addr)}${row('සංගණන අංකය',I.census,'දුරකතන අංකය',I.phone)}${row('විභාග අංකය',I.exam,'ෆැක්ස් අංකය',I.fax)}${row('පළාත',I.prov,'විද්‍යුත් තැපෑල',I.email)}${row('කලාපය',I.zone,'වෙබ් ලිපිනය',I.web)}${row('කොට්ඨාසය',I.div,'ඉගෙනුම් කළමනාකරණ',I.lms)}${row('විදුහල්පති',I.principal,'විදුහල්පති දුරකතන',I.pPhone)}${row('G.P.S පිහිටීම',I.gps,'ග්‍රාම සේවා වසම',I.gn)}${row('කලාපීය EPSI නිලධාරී',I.epsi,'','')}${row('පාසල් වර්ගය',I.type,'','')}</table>`;}
 function approval(){const d=v=>v?v.replace(/-/g,'.'):'..............................';
- return `<div style="padding-top:30mm" class="appr"><p>ර/${snY()} 2027 වර්ෂයට අදාළ වාර්ෂික සැලැස්ම අනුමැතිය සඳහා ඉදිරිපත් කරමි.</p>
+ return `<div style="padding-top:30mm" class="appr"><p>බ/${snY()} 2027 වර්ෂයට අදාළ වාර්ෂික සැලැස්ම අනුමැතිය සඳහා ඉදිරිපත් කරමි.</p>
  <div class="sig" style="margin-top:12mm"><div>${d(S.appr.pDate)}<br>දිනය</div><div>........................................................<br>විදුහල්පති අත්සන</div></div>
- <p style="margin-top:22mm">ර/${snY()} 2027 වර්ෂයට අදාළ වාර්ෂික සැලැස්ම අනුමත කරමි / නොකරමි.</p>
+ <p style="margin-top:22mm">බ/${snY()} 2027 වර්ෂයට අදාළ වාර්ෂික සැලැස්ම අනුමත කරමි / නොකරමි.</p>
  <div class="sig" style="margin-top:12mm"><div>${d(S.appr.dDate)}<br>දිනය</div><div>........................................................<br>කලාප අධ්‍යාපන අධ්‍යක්ෂ</div></div></div>`;}
 function rtab(head,rows){return `<table class="rt"><thead>${head}</thead><tbody>${rows}</tbody></table>`;}
 function buildPages(){
