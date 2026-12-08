@@ -579,7 +579,7 @@ async function exportWord(){
   const lv=M.get(e),cs=getComputedStyle(lv);if(cs.display!=='grid')continue;
   const n=cs.gridTemplateColumns.trim().split(/\s+/).length,W=lv.getBoundingClientRect().width||1,t=document.createElement('table');
   t.className=e.className;t.setAttribute('width','100%');t.setAttribute('cellspacing','6');let tr;
-  [...e.children].forEach((k,i)=>{if(i%n===0)tr=t.insertRow();const td=tr.insertCell();td.style.verticalAlign='top';td.style.width=Math.round(M.get(k).getBoundingClientRect().width/W*100)+'%';td.appendChild(k);});
+  [...e.children].forEach((k,i)=>{if(i%n===0)tr=t.insertRow();const td=tr.insertCell();td.style.verticalAlign='top';td.style.width=Math.round((M.has(k)?M.get(k).getBoundingClientRect().width:W/n)/W*100)+'%';td.appendChild(k);});
   e.replaceWith(t);}
  const pgs=[...c.querySelectorAll('.pg')];
  pgs[0].innerHTML=`<img src="${await coverPng()}" width="990" height="696">`;
