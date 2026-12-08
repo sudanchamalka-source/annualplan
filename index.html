@@ -539,7 +539,7 @@ function showReport(){
 }
 function hideReport(){document.getElementById('report').style.display='none';document.getElementById('app').style.display='block';}
 /* ---------- WORD EXPORT (real .docx) ---------- */
-const WFONT='Abhaya Libre';
+const WFONT='Iskoola Pota';
 const X=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const tw=px=>Math.round(px*15);
 const hex=c=>{const m=(c||'').match(/rgba?\(([^)]+)\)/);if(!m)return null;const p=m[1].split(',').map(Number);if(p.length>3&&p[3]===0)return null;return p.slice(0,3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();};
@@ -577,7 +577,7 @@ function drawRun(url,w,h){const id=++RID,rid='rId'+id,isP=url.startsWith('data:i
  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="p${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;}
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 function rpr(cs){const b=+cs.fontWeight>=600,it=cs.fontStyle==='italic',col=hex(cs.color),u=(cs.textDecorationLine||'').includes('underline'),sz=Math.round(parseFloat(cs.fontSize)*1.5);
- return `<w:rPr><w:rFonts w:ascii="${WFONT}" w:hAnsi="${WFONT}" w:cs="${WFONT}" w:eastAsia="${WFONT}"/>${b?'<w:b/><w:bCs/>':''}${it?'<w:i/><w:iCs/>':''}${col?`<w:color w:val="${col}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${u?'<w:u w:val="single"/>':''}</w:rPr>`;}
+ return `<w:rPr><w:rFonts w:ascii="${WFONT}" w:hAnsi="${WFONT}" w:cs="${WFONT}" w:eastAsia="${WFONT}"/>${b?'<w:b/><w:bCs/>':''}${it?'<w:i/><w:iCs/>':''}${col?`<w:color w:val="${col}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${u?'<w:u w:val="single"/>':''}<w:lang w:val="en-US" w:bidi="si-LK"/></w:rPr>`;}
 function inl(node,items){
  if(node.nodeType===3){const p=node.parentElement,cs=getComputedStyle(p),pre=cs.whiteSpace.startsWith('pre');let t=node.nodeValue;if(!pre)t=t.replace(/[ \t\r\n]+/g,' ');if(t)items.push({t,cs,pre});return;}
  if(node.nodeType!==1)return;const tg=node.tagName.toLowerCase();
@@ -617,17 +617,18 @@ function block(n){const tg=n.tagName.toLowerCase(),cs=getComputedStyle(n);
  const bd=parseFloat(cs.borderTopWidth)>0&&cs.borderTopStyle!=='none',bg=hex(cs.backgroundColor);
  if(bd||bg)return spacer(parseFloat(cs.marginTop)||0)+oneCell(n)+spacer(parseFloat(cs.marginBottom)||0);
  const pt=parseFloat(cs.paddingTop)||0;return(pt>2?spacer(pt):'')+flow(n);}
-const cellContent=el=>flow(el)||'<w:p/>';
+const cellContent=el=>{if(el.tagName==='TABLE')return tbl(el)+'<w:p/>';let r=flow(el)||'<w:p/>';if(r.endsWith('</w:tbl>'))r+='<w:p/>';return r;};
 const CELLEL=new WeakSet();
 function tc(c,b,span,vm,va){const cs=getComputedStyle(c),bg=hex(cs.backgroundColor);CELLEL.add(c);
  const bd=['top','left','bottom','right'].map(s=>{const w=parseFloat(cs['border'+cap(s)+'Width']);return w>0&&cs['border'+cap(s)+'Style']!=='none'?`<w:${s} w:val="single" w:sz="${Math.max(2,Math.round(w*6))}" w:space="0" w:color="${hex(cs['border'+cap(s)+'Color'])||'000000'}"/>`:`<w:${s} w:val="nil"/>`;}).join('');
  const mar=['top','left','bottom','right'].map(s=>`<w:${s} w:w="${tw(parseFloat(cs['padding'+cap(s)])||0)}" w:type="dxa"/>`).join('');
  const vert=/vertical|sideways/.test(cs.writingMode)?'<w:textDirection w:val="btLr"/>':'';
  va=va||({middle:'center',bottom:'bottom'}[cs.verticalAlign]||'top');
- return `<w:tc><w:tcPr><w:tcW w:w="${tw(b.width)}" w:type="dxa"/>${span>1?`<w:gridSpan w:val="${span}"/>`:''}${vm}<w:tcBorders>${bd}</w:tcBorders>${bg?`<w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>`:''}<w:tcMar>${mar}</w:tcMar>${vert}<w:vAlign w:val="${va}"/></w:tcPr>${cellContent(c)}</w:tc>`;}
+ let cc=cellContent(c);const tx=(c.innerText||'').trim();if(/^[\d,.\s-]{5,}$/.test(tx)){const fs=parseFloat(cs.fontSize),avail=b.width-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0)-2,need=tx.length*fs*0.62;if(need>avail){const k=Math.max(.55,avail/need);cc=cc.replace(/<w:sz w:val="(\d+)"\/><w:szCs w:val="(\d+)"\/>/g,(m,a,b2)=>`<w:sz w:val="${Math.max(10,Math.floor(a*k))}"/><w:szCs w:val="${Math.max(10,Math.floor(b2*k))}"/>`);}}
+  return `<w:tc><w:tcPr><w:tcW w:w="${tw(b.width)}" w:type="dxa"/>${span>1?`<w:gridSpan w:val="${span}"/>`:''}${vm}<w:tcBorders>${bd}</w:tcBorders>${bg?`<w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>`:''}<w:tcMar>${mar}</w:tcMar>${vert}<w:vAlign w:val="${va}"/></w:tcPr>${cc}</w:tc>`;}
 const tblHead=(w,cols)=>`<w:tbl><w:tblPr><w:tblW w:w="${tw(w)}" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cols.map(x=>`<w:gridCol w:w="${tw(x)}"/>`).join('')}</w:tblGrid>`;
 function oneCell(n){const b=n.getBoundingClientRect();return tblHead(b.width,[b.width])+`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${tw(b.height)}" w:hRule="atLeast"/></w:trPr>${tc(n,b,1,'','top')}</w:tr></w:tbl>`;}
-function tbl(t){const rows=[...t.rows],R=t.getBoundingClientRect(),xs=[];
+function tbl(t){const rows=[...t.rows],R=t.getBoundingClientRect(),xs=[];if(!rows.length)return '';
  const add=x=>{if(!xs.some(v=>Math.abs(v-x)<1.5))xs.push(x);};add(R.left);add(R.right);
  rows.forEach(r=>[...r.cells].forEach(c=>{const b=c.getBoundingClientRect();add(b.left);add(b.right);}));xs.sort((a,b)=>a-b);
  const gi=x=>xs.findIndex(v=>Math.abs(v-x)<1.5),W=xs.slice(1).map((v,i)=>v-xs[i]);
@@ -641,7 +642,7 @@ function tbl(t){const rows=[...t.rows],R=t.getBoundingClientRect(),xs=[];
   h+=`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${tw(r.getBoundingClientRect().height)}" w:hRule="atLeast"/>${r.parentElement.tagName==='THEAD'?'<w:tblHeader/>':''}</w:trPr>${rx}</w:tr>`;});
  return h+'</w:tbl>';}
 function grid(n,cs){const n0=cs.gridTemplateColumns.trim().split(/\s+/).length,kids=[...n.children].filter(k=>getComputedStyle(k).display!=='none'),gap=parseFloat(cs.columnGap)||0,rg=parseFloat(cs.rowGap)||0,vc=cs.alignItems==='center'?'center':'top';
- const ws=kids.slice(0,n0).map(k=>k.getBoundingClientRect().width),cols=[];ws.forEach((w,i)=>{if(i&&gap)cols.push(gap);cols.push(w);});
+ if(!kids.length)return '';const ws=kids.slice(0,n0).map(k=>k.getBoundingClientRect().width),cols=[];ws.forEach((w,i)=>{if(i&&gap)cols.push(gap);cols.push(w);});
  const tot=cols.reduce((a,b)=>a+b,0);let h=tblHead(tot,cols);
  for(let i=0;i<kids.length;i+=n0){const row=kids.slice(i,i+n0);let rx='',mh=0;
   for(let j=0;j<n0;j++){if(j&&gap)rx+=`<w:tc><w:tcPr><w:tcW w:w="${tw(gap)}" w:type="dxa"/></w:tcPr><w:p/></w:tc>`;
@@ -672,14 +673,14 @@ async function exportWord(){
    body+=flow(pg);
    if(i===1)body+=`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:sectPr>${secB}</w:sectPr></w:pPr></w:p>`;});
   body+=`<w:sectPr>${secC}</w:sectPr>`;
-  const nm=X(S.info.name||''),fr=(t,extra='')=>`<w:r><w:rPr><w:rFonts w:ascii="${WFONT}" w:hAnsi="${WFONT}" w:cs="${WFONT}"/><w:b/><w:bCs/><w:color w:val="0F3D73"/><w:sz w:val="21"/><w:szCs w:val="21"/>${extra}</w:rPr><w:t xml:space="preserve">${t}</w:t></w:r>`;
+  const nm=X(S.info.name||''),fr=(t,extra='')=>`<w:r><w:rPr><w:rFonts w:ascii="${WFONT}" w:hAnsi="${WFONT}" w:cs="${WFONT}"/><w:b/><w:bCs/><w:color w:val="0F3D73"/><w:sz w:val="21"/><w:szCs w:val="21"/>${extra}<w:lang w:val="en-US" w:bidi="si-LK"/></w:rPr><w:t xml:space="preserve">${t}</w:t></w:r>`;
   const footer=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}><w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="15" w:space="4" w:color="1A5FA8"/></w:pBdr><w:tabs><w:tab w:val="center" w:pos="7681"/><w:tab w:val="right" w:pos="15363"/></w:tabs><w:spacing w:before="0" w:after="0"/></w:pPr>${fr(nm)}<w:r><w:tab/></w:r>${fr('වාර්ෂික සැලැස්ම - 2027')}<w:r><w:tab/></w:r><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="22"/><w:shd w:val="clear" w:color="auto" w:fill="1A5FA8"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="22"/><w:shd w:val="clear" w:color="auto" w:fill="1A5FA8"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="22"/><w:shd w:val="clear" w:color="auto" w:fill="1A5FA8"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="22"/><w:shd w:val="clear" w:color="auto" w:fill="1A5FA8"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="22"/><w:shd w:val="clear" w:color="auto" w:fill="1A5FA8"/></w:rPr><w:t>1</w:t></w:r><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="22"/><w:shd w:val="clear" w:color="auto" w:fill="1A5FA8"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="22"/><w:shd w:val="clear" w:color="auto" w:fill="1A5FA8"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p></w:ftr>`;
   const header=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}><w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="0F3D73"/><w:spacing w:before="0" w:after="0" w:line="397" w:lineRule="exact"/><w:ind w:left="-737" w:right="-737"/></w:pPr></w:p></w:hdr>`;
   const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}</w:body></w:document>`;
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${WFONT}" w:hAnsi="${WFONT}" w:cs="${WFONT}" w:eastAsia="${WFONT}"/><w:sz w:val="25"/><w:szCs w:val="25"/><w:lang w:val="en-US" w:bidi="si-LK"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
   const files=[];const T=(n,s)=>files.push({n,d:enc.encode(s)});
   let fonts='',frels='',ct='';
-  try{const FL=[['R',WF_R,'embedRegular'],['B',WF_B,'embedBold']];let k=0;
+  try{const FL=[];let k=0;
    for(const [,b64,tag] of FL){const d=await inflateB64(b64),g='{'+['5B2A7C01-3D4E-4F60-8A91-B2C3D4E5F601','5B2A7C01-3D4E-4F60-8A91-B2C3D4E5F602'][k]+'}';k++;
     files.push({n:`word/fonts/font${k}.odttf`,d:obfus(d,g)});frels+=`<Relationship Id="rId${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${k}.odttf"/>`;fonts+=`<w:${tag} r:id="rId${k}" w:fontKey="${g}"/>`;}
   }catch(e){fonts='';frels='';files.length=0;}
